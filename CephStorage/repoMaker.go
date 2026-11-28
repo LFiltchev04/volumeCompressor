@@ -119,9 +119,11 @@ func (cm *CephMount) MakeRepo(name string, baseImage string, tagName string, pvP
 	}
 	
 	pathJump, _ := PathFor(jumpBlobPth)
-	cm.ensureDir(path.Dir(pathJump))
+	fullJumpPath := pvBase + pathJump
+	cm.ensureDir(path.Dir(fullJumpPath))
 
-	jmpBlobFile, err := cm.CephMount.Open(pathJump, os.O_CREATE|os.O_WRONLY, 0644)
+	log.Println("Writing jump blob to", fullJumpPath)
+	jmpBlobFile, err := cm.CephMount.Open(fullJumpPath, os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return err
 	}
