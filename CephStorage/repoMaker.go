@@ -6,7 +6,6 @@ import (
 	"log"
 	"os"
 	"path"
-	"time"
 	"archive/tar"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
@@ -98,7 +97,7 @@ func (cm *CephMount) MakeRepo(name string, baseImage string, tagName string, pvP
 
 	//adds the jump link
 
-	linkfileData := "image jump from " + baseImage + "to " + name + "at time " + time.Now().String()
+	linkfileData := "image jump from " + baseImage + "to " + name
 
 	var buf bytes.Buffer
 

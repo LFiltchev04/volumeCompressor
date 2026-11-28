@@ -68,7 +68,7 @@ func tarTypeFlag(mode uint16) (byte, error) {
 	}
 }
 
-func (cm *CephMount) CompressSubvolume(subvolPath string, version string) (uint64, error) {
+func (cm *CephMount) CompressSubvolume(subvolPath string, version string) (uint64, []xxHashStruct, error) {
 
 	archvDir := path.Join(subvolPath, "arch")
 	errMd := cm.CephMount.MakeDir(archvDir, uint32(755))
@@ -79,7 +79,7 @@ func (cm *CephMount) CompressSubvolume(subvolPath string, version string) (uint6
 	f, err:= cm.CephMount.Open(archvDir+"/"+version+".tar", os.O_CREATE, 0644)
 	if err != nil {
 		println("error opening tar file: ", err.Error())
-		return 0, err
+		return 0, nil, err
 	}
 	f.Close()
 	writer, errWrite := cm.CephWrite(archvDir+"/"+version+".tar")
@@ -88,7 +88,7 @@ func (cm *CephMount) CompressSubvolume(subvolPath string, version string) (uint6
 	println("In compress, values are: ", subvolPath)
 	if errWrite != nil {
 		println("cephWrite error: ", errWrite.Error())
-		return 0, errors.New("Assigning a write object for the compressor failed")
+		return 0, nil, errors.New("Assigning a write object for the compressor failed")
 	}
 	println("entered tarify?")
 
@@ -98,26 +98,26 @@ func (cm *CephMount) CompressSubvolume(subvolPath string, version string) (uint6
 	xxArr, err := cm.tarifyBfs(subvolPath, wrt, &countingWriter)
 	if err != nil {
 		println("Error in tarify top level", err.Error())
-		return 0, err
+		return 0, nil, err
 	}
 
 	countingWriter.GetCount()
 
 	println("wrote so many entries in xxArr: ", len(xxArr))
 	if err := cm.serializeHashIndex(xxArr, archvDir + "/" + version + ".idx"); err != nil {
-		return 0, fmt.Errorf("serialize hash index: %w", err)
+		return 0, nil, fmt.Errorf("serialize hash index: %w", err)
 	}
 
 
 	if err := wrt.Close(); err != nil {
-		return 0, fmt.Errorf("close tar writer: %w", err)
+		return 0, nil, fmt.Errorf("close tar writer: %w", err)
 	}
 	if err := writer.Close(); err != nil {
-		return 0, fmt.Errorf("close archive writer: %w", err)
+		return 0, nil, fmt.Errorf("close archive writer: %w", err)
 	}
 
 	println("left tarify")
-	return countingWriter.GetCount(), nil
+	return countingWriter.GetCount(), xxArr, nil
 }
 
 
@@ -127,7 +127,7 @@ type xxHashStruct struct {
 		fileSize uint64
 		recordLen uint64
 		offsetPos uint64
-		pathName string
+		PathName string
 		
 }
 
@@ -240,7 +240,7 @@ func (cm *CephMount) tarifyBfs(rootPath string, tarW *tar.Writer, writeRef *coun
 				fileSize: uint64(attrs.Size),
 				offsetPos: writeRef.GetCount(),
 				recordLen: uint64(len(childPath)),
-				pathName: childPath,
+				PathName: childPath,
 			}
 			xxHashFastLookup = append(xxHashFastLookup, hashmapEnty)
 

@@ -93,7 +93,7 @@ func doSnapshot(resp http.ResponseWriter, req *http.Request) {
 	var mntWrap CephStorage.CephMount
 	mntWrap.CephMount = &globalConf
 
-	sz, err := mntWrap.CompressSubvolume(postedData.VolumePath, postedData.NewVersion)
+	sz, xxArr, err := mntWrap.CompressSubvolume(postedData.VolumePath, postedData.NewVersion)
 	if err != nil {
 		println("compress err: ", err.Error())
 		http.Error(resp, err.Error(), http.StatusInternalServerError)
@@ -181,6 +181,13 @@ func doSnapshot(resp http.ResponseWriter, req *http.Request) {
 
 	resp.WriteHeader(http.StatusOK)
 	_, _ = resp.Write([]byte("ok"))
+
+	//skip it so i actually get the same image on multiple debug runs, it bloats it with garbage otherwise
+	for elem := range xxArr {
+		println("xxArr elem for deletion: ", xxArr[elem].PathName)
+	//mntWrap.CephMount.Unlink(xxArr[elem].PathName)
+	}
+
 }
 
 

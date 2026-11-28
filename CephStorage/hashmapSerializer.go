@@ -9,15 +9,15 @@ import (
 
 // Record layout (little endian): xxHashID[6] | fileSize u64 | offsetPos u64 | recordLen u64 | pathName[recordLen]
 func encodeHashEntry(buf *bytes.Buffer, entry xxHashStruct) error {
-	if entry.recordLen != uint64(len(entry.pathName)) {
-		return fmt.Errorf("path length mismatch for hash index entry: recorded %d bytes, got %d", entry.recordLen, len(entry.pathName))
+	if entry.recordLen != uint64(len(entry.PathName)) {
+		return fmt.Errorf("path length mismatch for hash index entry: recorded %d bytes, got %d", entry.recordLen, len(entry.PathName))
 	}
 	for _, field := range []any{entry.xxHashID, entry.fileSize, entry.offsetPos, entry.recordLen} {
 		if err := binary.Write(buf, binary.LittleEndian, field); err != nil {
 			return fmt.Errorf("serialize hash index entry: %w", err)
 		}
 	}
-	buf.WriteString(entry.pathName)
+	buf.WriteString(entry.PathName)
 	return nil
 }
 
